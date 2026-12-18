@@ -1,19 +1,34 @@
 import * as T from 'three'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {modelo} from './modelo.mjs'
+import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js'
 const scene=new T.Scene(), casa=modelo(), rig=new T.Group(),cam=new T.PerspectiveCamera(78,1,.025,40),ren=new T.WebGLRenderer({antialias:true})
 ren.outputEncoding=T.sRGBEncoding
+ren.toneMapping=T.ACESFilmicToneMapping;ren.toneMappingExposure=1.05
+ren.physicallyCorrectLights=true
+ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap
 ren.xr.enabled=true
 ren.xr.setReferenceSpaceType('local-floor')
 ren.xr.setFramebufferScaleFactor(.85)
 document.body.appendChild(ren.domElement)
 rig.add(cam);scene.add(casa,rig)
-scene.background=new T.Color(0xe4e6e1)
-scene.add(new T.HemisphereLight(0xfffafa,0xe7d7c7,.68))
-let sun=new T.DirectionalLight(0xfff7e6,.41)
-sun.position.set(-4,7,3);scene.add(sun)
-for(let [x,z] of [[1.6,1.1],[4.4,1.63],[4.5,3.2]]){
-let l=new T.PointLight(0xffefd5,.34,3.3,2);l.position.set(x,2.12,z);scene.add(l)}
+scene.background=new T.Color(0xcddde3)
+const pmrem=new T.PMREMGenerator(ren),environment=new RoomEnvironment()
+scene.environment=pmrem.fromScene(environment,.04).texture
+environment.dispose();pmrem.dispose()
+scene.add(new T.HemisphereLight(0xe5f0ff,0xc5ab85,.75))
+const sun=new T.DirectionalLight(0xfff1d6,3.2)
+sun.position.set(-3,7,0);sun.target.position.set(4.5,0,2)
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048)
+Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:.1,far:25})
+sun.shadow.normalBias=.018;sun.shadow.bias=-.0002
+scene.add(sun,sun.target)
+for(const [x,z,y,power] of [[1.6,1.1,2.18,5],[4.41,1.12,2.12,8],[4.41,2.13,2.12,8],[4.5,3.6,1.50,4]]){
+ const l=new T.PointLight(0xffdfaa,power,5,2);l.position.set(x,y,z);scene.add(l)
+}
+const lightBar=document.querySelector('#luz')
+const luces=[['Mañana',[-3,5,-4],0xffecd0,2.8],['Mediodía',[2,10,0],0xfff4df,3.2],['Tarde',[9,5,7],0xffdcb5,2.6]]
+luces.forEach(([name,p,color,intensity],i)=>{const button=document.createElement('button');button.textContent=name;button.onclick=()=>{sun.position.set(...p);sun.color.setHex(color);sun.intensity=intensity;[...lightBar.children].forEach(el=>el.classList.toggle('on',el===button))};lightBar.append(button);if(i===1)button.click()})
 // Contacto difuso bajo los muebles
 const cv=document.createElement('canvas');cv.width=cv.height=128
 let ctx=cv.getContext('2d'),grad=ctx.createRadialGradient(64,64,5,64,64,64)
@@ -25,7 +40,7 @@ const views=[['Acceso',3.42,.32,4.55,2.36],['Jardín',2.97,2.88,5.2,1.96],['Lava
 const bar=document.querySelector('nav'),vr=document.querySelector('#vr'),hint=document.querySelector('small')
 let idx=1,pitch,yaw,scan
 const ortho=new T.OrthographicCamera(-4,4,3,-3,.01,16)
-ortho.position.set(3.18,8,2.18);ortho.rotation.x=-Math.PI/2
+ortho.position.set(3.18,9,2.18);ortho.rotation.x=-Math.PI/2
 const toggle=document.querySelector('#toggle')
 const cut=new T.Plane(new T.Vector3(0,-1,0),1.93)
 ren.localClippingEnabled=true
@@ -48,9 +63,10 @@ function go(i,xr=ren.xr.isPresenting){
  cut.constant=i===5?1.93:8
  idx=i;const [,x,z,a,b]=views[i],plan=i===5
  casa.getObjectByName('Cielo').visible=!plan
+ casa.getObjectByName('Entorno · patio abierto').visible=!plan
  rig.position.set(x,0,z);rig.rotation.y=yaw=plan?0:Math.atan2(x-a,z-b)
  cam.position.set(0,xr?0:plan?Math.max(4,5/cam.aspect):1.6,0)
- cam.rotation.set(pitch=xr?0:plan?-Math.PI/2:-.22,0,0)
+ cam.rotation.set(pitch=xr?0:plan?-Math.PI/2:-.06,0,0)
  ;[...bar.children].forEach((el,j)=>el.classList.toggle('on',i===j))
 }
 views.forEach(([name],i)=>{let el=document.createElement('button');el.textContent=name;el.onclick=()=>go(i);bar.append(el)})

@@ -8,3 +8,7 @@ Cocina-VR/Cocina.html
 
 # Contexto local generado por claude-mem
 AGENTS.md
+
+# Vistas de revisión y archivos de Blender, sólo locales
+vistas/
+*.blend1
