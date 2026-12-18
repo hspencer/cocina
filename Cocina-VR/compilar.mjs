@@ -10,6 +10,11 @@ let report=await validator.validateBytes(bytes)
 console.log(report.issues,report.info.totalTriangleCount)
 if(report.issues.numErrors)throw Error('GLB inválido')
 fs.writeFileSync('Cocina.glb',bytes)
-let scan=fs.readFileSync('../fuentes/escaneo-2026-12-13.glb').toString('base64')
-let js=(await build({entryPoints:['visor.js'],bundle:true,minify:true,write:false,target:'chrome85'})).outputFiles[0].text
-fs.writeFileSync('Cocina.html',fs.readFileSync('plantilla.html','utf8').replace('/*APP*/',()=>('const scanData="'+scan+'";'+js).replace(/<\/script/gi,'<\\/script')))
+const js=(await build({entryPoints:['visor.js'],bundle:true,minify:true,write:false,target:'chrome85'})).outputFiles[0].text
+const plantilla=fs.readFileSync('plantilla.html','utf8')
+const pagina=(ruta,scan)=>fs.writeFileSync(ruta,plantilla.replace('/*APP*/',()=>('const scanData="'+scan+'";'+js).replace(/<\/script/gi,'<\\/script')))
+// Versión pública (GitHub Pages): nunca incluye el escaneo
+pagina('../index.html','')
+const escaneo='../fuentes/escaneo-2026-12-13.glb'
+if(fs.existsSync(escaneo))pagina('Cocina.html',fs.readFileSync(escaneo).toString('base64'))
+else console.log('Sin escaneo: no se genera Cocina.html')

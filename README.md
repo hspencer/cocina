@@ -2,14 +2,17 @@
 
 Modelo 3D navegable de la remodelación de una cocina, según el anteproyecto del 11 de diciembre de 2026. Permite recorrer la propuesta y compararla con un escaneo del estado actual, en el navegador o en unas Meta Quest 1.
 
+Visor publicado, solo con la propuesta: https://hspencer.github.io/cocina/
+
 ## Contenido
 
 | Ruta | Qué es |
 | --- | --- |
+| `index.html` | Visor público sin escaneo, generado; lo sirve GitHub Pages |
 | `Cocina-VR/modelo.mjs` | Geometría, dimensiones y materiales de la propuesta |
 | `Cocina-VR/visor.js` | Navegación, comparación y WebXR |
 | `Cocina-VR/plantilla.html` | Página y controles del visor |
-| `Cocina-VR/compilar.mjs` | Genera y valida `Cocina.glb` y `Cocina.html` |
+| `Cocina-VR/compilar.mjs` | Valida y genera `Cocina.glb`, `index.html` y `Cocina.html` |
 | `Cocina-VR/Cocina.glb` | Propuesta en metros, con el cielo como objeto independiente |
 | `Cocina-VR/servidor.py` | Servidor local para las Quest |
 | `Cocina-VR/Abrir en Quest.command` | Conecta las Quest por USB e inicia el servidor |
@@ -21,7 +24,7 @@ Dos elementos existen solo en la copia local, porque contienen datos personales:
 
 ## Compilar
 
-Requiere Node.js 20 o posterior y el escaneo en `fuentes/escaneo-2026-12-13.glb`.
+Requiere Node.js 20 o posterior.
 
 ```sh
 cd Cocina-VR
@@ -29,11 +32,11 @@ npm install
 npm run build
 ```
 
-Sin el escaneo, la compilación genera `Cocina.glb` y luego se detiene con un error, sin producir `Cocina.html`.
+`Cocina.html` solo se genera si existe `fuentes/escaneo-2026-12-13.glb`. Los cambios se publican al subir `index.html` a `main`.
 
 ## Usar el visor
 
-Abre `Cocina-VR/Cocina.html` en el navegador. Funciona sin conexión.
+Abre `Cocina-VR/Cocina.html` (o `index.html`, sin comparación) en el navegador. Ambos funcionan sin conexión.
 
 - Arrastra para mirar y usa WASD para desplazarte. No hay detección de obstáculos.
 - **Ver actual** o la tecla C alternan entre la propuesta y el escaneo.

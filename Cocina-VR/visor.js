@@ -29,7 +29,8 @@ ortho.position.set(3.18,8,2.18);ortho.rotation.x=-Math.PI/2
 const toggle=document.querySelector('#toggle')
 const cut=new T.Plane(new T.Vector3(0,-1,0),1.93)
 ren.localClippingEnabled=true
-new GLTFLoader().parse(Uint8Array.from(atob(scanData),ch=>ch.charCodeAt(0)).buffer,'',result=>{
+if(!scanData){toggle.hidden=true;hint.textContent='Arrastra para mirar · WASD para moverte · En VR, gatillo para avanzar'}
+else new GLTFLoader().parse(Uint8Array.from(atob(scanData),ch=>ch.charCodeAt(0)).buffer,'',result=>{
  scan=result.scene;scan.rotation.y=-Math.PI/2;scan.position.set(3.19,1.63,1.07)
  scan.traverse(m=>{if(m.isMesh)m.material=new T.MeshBasicMaterial({map:m.material.map,side:T.DoubleSide,clippingPlanes:[cut]})})
  scene.add(scan);scan.visible=false;toggle.disabled=false;toggle.textContent='Ver actual'
@@ -69,7 +70,7 @@ onkeydown=e=>{if(ren.xr.isPresenting)return
 for(let i=0;i<2;i++){const c=ren.xr.getController(i);rig.add(c);c.addEventListener("squeeze",compare);c.addEventListener('select',()=>go(scan?.visible?({0:6,6:4,4:0}[idx]??0):(idx+1)%5,true))}
 ren.xr.addEventListener('sessionend',()=>{size();go(idx)})
 vr.onclick=async()=>{try{
- if(!navigator.xr||!await navigator.xr.isSessionSupported('immersive-vr'))throw Error('Abre localhost:8765/Cocina.html en el navegador de las Quest con WebXR.')
+ if(!navigator.xr||!await navigator.xr.isSessionSupported('immersive-vr'))throw Error('Abre esta página en el navegador de las Quest con WebXR.')
  const s=await navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor']})
  go(idx===5?0:idx,true);await ren.xr.setSession(s)
 }catch(e){hint.textContent=e.message;go(idx)}}
