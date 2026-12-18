@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import {build} from 'esbuild'
 import {GLTFExporter} from 'three/examples/jsm/exporters/GLTFExporter.js'
 import validator from 'gltf-validator'
-import {modelo} from './modelo.mjs'
+import {modelo,propuestas,seleccionarPropuesta} from './modelo.mjs'
 import {createCanvas, Canvas, ImageData} from '@napi-rs/canvas'
 // Canvas nativo sólo durante la compilación: el GLB conserva las texturas.
 globalThis.HTMLCanvasElement=Canvas
@@ -10,11 +10,14 @@ globalThis.ImageData=ImageData
 globalThis.document={createElement:()=>{const c=createCanvas(512,512);Object.defineProperty(c,'data',{value:undefined});c.toBlob=(callback,type)=>callback(new Blob([c.toBuffer(type||'image/png')],{type:type||'image/png'}));return c}}
 globalThis.FileReader=class {async readAsArrayBuffer(blob){this.result=await blob.arrayBuffer();this.onloadend()}}
 const casa=modelo()
-const bytes=new Uint8Array(await new GLTFExporter().parseAsync(casa,{binary:true}))
-let report=await validator.validateBytes(bytes)
-console.log(report.issues,report.info.totalTriangleCount)
-if(report.issues.numErrors)throw Error('GLB inválido')
-fs.writeFileSync('Cocina.glb',bytes)
+for(const {id,nombre} of propuestas){
+ seleccionarPropuesta(casa,id)
+ const bytes=new Uint8Array(await new GLTFExporter().parseAsync(casa,{binary:true}))
+ const report=await validator.validateBytes(bytes)
+ console.log(nombre,report.issues,report.info.totalTriangleCount)
+ if(report.issues.numErrors)throw Error('GLB inválido: '+nombre)
+ fs.writeFileSync(id==='acceso'?'Cocina.glb':'Cocina-bow-window.glb',bytes)
+}
 const js=(await build({entryPoints:['visor.js'],bundle:true,minify:true,write:false,target:'chrome85'})).outputFiles[0].text
 const plantilla=fs.readFileSync('plantilla.html','utf8')
 const pagina=(ruta,scan)=>fs.writeFileSync(ruta,plantilla.replace('/*APP*/',()=>('const scanData="'+scan+'";'+js).replace(/<\/script/gi,'<\\/script')))

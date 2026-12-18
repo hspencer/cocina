@@ -4,7 +4,13 @@ import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeomet
 import {textura} from './texturas.mjs'
 
 export const dimensiones={alturaExistente:2.34,elevacion:1.5,alturaIsla:.9,puertaFrancesa:{ancho:1.55,alto:2.1}}
-export function modelo(){
+export const propuestas=[{id:'acceso',nombre:'Con acceso'},{id:'bow-window',nombre:'Bow window'}]
+export function seleccionarPropuesta(scene,id){
+ if(!propuestas.some(p=>p.id===id))throw new Error('Propuesta desconocida: '+id)
+ for(const child of scene.children)if(child.userData.propuesta)child.visible=child.userData.propuesta===id
+ scene.userData.propuesta=id
+}
+export function modelo(propuesta='acceso'){
  const scene=new T.Group(),H=dimensiones.alturaExistente,R=H+dimensiones.elevacion
  const mat=(name,color,roughness=.6,extra={})=>{const m=new T.MeshStandardMaterial({color:new T.Color(color).convertSRGBToLinear(),roughness,envMapIntensity:.45,...extra});m.name=name;return m}
  const oak=mat('Roble natural aceitado',0xffffff,.46,{map:textura('roble')})
@@ -37,17 +43,31 @@ export function modelo(){
  group('Porcelanato')
  b(0,-.14,3.02,.14,0,H,wall);b(3.86,-.14,2.51,.14,0,H,black)
  b(3.02,-.14,.84,.14,2.1,H-2.1,wall)
- b(6.37,-.14,.14,4.31,0,H,wall);b(2.43,4.03,3.94,.14,0,H,wall)
+ // Ventana horizontal bajo el aéreo junto al refrigerador: vano real en el muro.
+ const ventana={z:2.02,ancho:1.30,antepecho:1.02,alto:.43}
+ b(6.37,-.14,.14,ventana.z+.14,0,H,wall)
+ b(6.37,ventana.z+ventana.ancho,.14,4.17-ventana.z-ventana.ancho,0,H,wall)
+ b(6.37,ventana.z,.14,ventana.ancho,0,ventana.antepecho,wall)
+ b(6.37,ventana.z,.14,ventana.ancho,ventana.antepecho+ventana.alto,H-ventana.antepecho-ventana.alto,wall)
+ b(2.43,4.03,3.94,.14,0,H,wall)
  b(-.14,0,.14,2.17,0,H,wall)
- // La salida antigua al jardín se cierra completamente.
- b(0,2.03,3.02,.14,0,H,wall)
+
  b(2.91,0,.11,2.03,H-.24,.24,old)
  // Acceso interior conservado, abierto para recorrer.
  for(const x of [3.02,3.81])b(x,-.12,.05,.15,0,2.1,old)
  b(3.02,-.12,.84,.15,2.05,.05,old)
  // Puerta a logia existente.
  b(0,.65,.04,.72,0,2.1,steel);b(.042,.7,.012,.62,.22,1.73,frosted)
- group('Muros y acceso · salida antigua cerrada')
+ group('Muros comunes y acceso interior')
+ for(const z of [ventana.z,ventana.z+ventana.ancho-.04])b(6.375,z,.13,.04,ventana.antepecho,ventana.alto,white,.003)
+ for(const y of [ventana.antepecho,ventana.antepecho+ventana.alto-.04])b(6.375,ventana.z,.13,ventana.ancho,y,.04,white,.003)
+ b(6.41,ventana.z+.04,.012,ventana.ancho-.08,ventana.antepecho+.04,ventana.alto-.08,glass)
+ b(6.375,ventana.z+ventana.ancho/2,.06,.025,ventana.antepecho,.43,white)
+ group('Ventana horizontal al patiecito lateral')
+ // Las dos propuestas comparten muebles, materiales, luz y altura.
+ parent=new T.Group();parent.name='Propuesta · Con acceso';parent.userData.propuesta='acceso';scene.add(parent)
+ b(0,2.03,3.02,.14,0,H,wall)
+ group('Salida antigua cerrada')
  // Puerta francesa trasladada: vano centrado dentro de los 1,86 m del antiguo bow window.
  const zDoor=2.325,doorW=dimensiones.puertaFrancesa.ancho,doorH=dimensiones.puertaFrancesa.alto
  b(2.43,2.17,.14,zDoor-2.17,0,H,wall);b(2.43,zDoor+doorW,.14,4.03-zDoor-doorW,0,H,wall)
@@ -65,6 +85,36 @@ export function modelo(){
   for(const y of [.25,1.75])b(2.46,z+(i===0?.01:d-.025),.095,.02,y,.10,white,.003)
  }
  group('Puerta francesa PVC blanco · antiguo bow window')
+ parent=new T.Group();parent.name='Propuesta · Bow window';parent.userData.propuesta='bow-window';scene.add(parent)
+ // En la original se conserva la salida del pasillo.
+ b(0,2.03,.79,.14,0,H,wall);b(1.76,2.03,1.26,.14,0,H,wall)
+ b(.79,2.03,.97,.14,2.1,H-2.1,wall)
+ for(const x of [.79,1.71])b(x,2.03,.05,.14,0,2.1,white,.003)
+ for(const y of [.03,2.05])b(.79,2.03,.97,.14,y,.05,white,.003)
+ b(.84,2.09,.87,.012,.08,1.97,glass)
+ b(1.66,2.0,.025,.04,.95,.18,steel,.004)
+ group('Salida original por pasillo')
+ // Bow window con paño frontal y retornos oblicuos hacia el patio.
+ function segmento(x1,z1,x2,z2,y,h,d,m){
+  const g=new T.BoxGeometry(Math.hypot(x2-x1,z2-z1),h,d)
+  g.rotateY(-Math.atan2(z2-z1,x2-x1));add(g,(x1+x2)/2,y+h/2,(z1+z2)/2,m)
+ }
+ function prisma(points,y,h,m){
+  const shape=new T.Shape(points.map(([x,z])=>new T.Vector2(x,-z)))
+  const g=new T.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false});g.rotateX(-Math.PI/2);add(g,0,y,0,m)
+ }
+ const bow=[[2.43,2.17],[2.13,2.42],[2.13,3.78],[2.43,4.03],[2.57,4.03],[2.57,2.17]]
+ prisma(bow,0,.87,wall);prisma(bow,.87,.035,stone)
+ b(2.43,2.17,.14,1.86,2.22,H-2.22,wall)
+ const paños=[[2.43,2.17,2.13,2.42],[2.13,2.42,2.13,3.10],[2.13,3.10,2.13,3.78],[2.13,3.78,2.43,4.03]]
+ for(const [x1,z1,x2,z2] of paños){
+  segmento(x1,z1,x2,z2,.95,1.22,.012,glass)
+  for(const y of [.90,2.17])segmento(x1,z1,x2,z2,y,.05,.06,white)
+  for(const [x,z] of [[x1,z1],[x2,z2]])b(x-.025,z-.025,.05,.05,.90,1.32,white)
+ }
+ group('Bow window original')
+ prisma(bow,2.22,.10,wall);group('Techo bow window')
+ parent=scene
  // Patio: se despeja el paso delante de la nueva puerta.
  b(.79,2.17,1.64,1.86,-.1,.08,floor)
  let seed=479
@@ -98,6 +148,24 @@ export function modelo(){
   for(let j=0;j<23;j++)hoja(end[0]+(azar()-.5)*.55,end[1]+(azar()-.45)*.55,end[2]+(azar()-.5)*.55,.65+azar()*.55,leaves[j%3],(azar()-.5)*2.6)
  }
  group('Jardín')
+ // Patio lateral: separación libre de 1,50 m desde la cara exterior del muro de cocina.
+ const exterior=6.51,distanciaPatio=1.50
+ b(exterior,1.86,distanciaPatio,2.17,-.10,.08,floor)
+ b(exterior+distanciaPatio,1.86,.12,2.17,0,1.35,mortar)
+ for(let row=0;row<16;row++)for(let j=0;j<8;j++){
+  const z=1.86+j*.29-(row%2)*.145,zz=Math.max(1.86,z),dd=Math.min(4.03,z+.278)-zz
+  if(dd>.01)b(exterior+distanciaPatio-.012,zz,.012,dd,.005+row*.081,.068,brick,.001)
+ }
+ // Árbol exterior a la altura de la ventana, sin obstruir el paso bajo su copa.
+ const tx=7.35,tz=2.82
+ tubo([[tx,0,tz],[tx-.03,.8,tz],[tx+.08,1.2,tz-.06],[tx,1.80,tz]],.035,timber)
+ for(let i=0;i<9;i++){
+  const a=i*2.4,yy=.90+azar()*.55,rr=.28+azar()*.32
+  const ex=tx+Math.cos(a)*rr,ez=tz+Math.sin(a)*rr
+  tubo([[tx,yy-.5,tz],[ex,yy+.25,ez]],.012,timber)
+  for(let j=0;j<22;j++)hoja(ex+(azar()-.5)*.45,yy+.25+(azar()-.5)*.40,ez+(azar()-.5)*.45,.55+azar()*.6,leaves[j%3],(azar()-.5)*2.5)
+ }
+ group('Entorno · patiecito lateral')
  // La bodega continúa por el costado izquierdo del patio. El pasillo llega a la cocina.
  b(-3,2.17,3.79,1.86,-.1,.08,floor)
  b(.79,2.17,1.64,1.86,-.10,.08,floor)
@@ -142,7 +210,7 @@ export function modelo(){
  frente(0,1.45,.79,.58,2,grey,-1,0,2.22);frente(1.76,1.45,.82,.58,2,grey,-1,0,2.22)
  frente(2.58,1.45,.44,.58,1,grey,-1,0,2.22)
  group('Despensas y muebles existentes')
- // Frentes de madera y cubierta de piedra inspirados en los referentes.
+ // Muebles grises lisos y cubierta negra.
  frente(3.02,3.47,2.75,.56,6,grey,-1)
  for(const y of [.36,.62])b(3.023,3.443,2.744,.007,y,.003,black)
  // Cubierta continua con hueco real para la cubeta del lavaplatos.
@@ -210,7 +278,7 @@ export function modelo(){
  }
  group('Colgantes')
  // Objetos domésticos a escala, sin ocupar las circulaciones.
- planta(6.04,2.60,.90,.85);planta(3.16,3.80,.90,.65)
+ planta(3.16,3.80,.90,.65)
  b(4.22,1.54,.38,.35,.90,.018,stone,.006);r(4.41,1.70,.92,.075,.15,ceramic,.055)
  b(4.16,3.85,.24,.025,.90,.34,oak,.016);r(4.55,3.82,.9,.06,.16,ceramic,.075)
  for(const [x,z] of [[4.32,1.61],[4.43,1.59],[4.49,1.70]])ball(x,z,1.09,.045,.045,.04,clay)
@@ -235,6 +303,7 @@ export function modelo(){
  group('Ventanas altas perimetrales · elevación 1,50 m')
  for(const [x,z,y] of [[.8,1,H],[2.16,1,H],[3.5,3.1,R],[5.6,3.1,R]])r(x,z,y-.018,.045,.018,glow)
  group('Focos empotrados')
- scene.userData={...dimensiones,alturaPropuesta:R,criterio:'Ventanas altas perimetrales; puerta PVC trasladada al bow window; antigua salida cerrada',puerta:'Dimensiones provisionales hasta medir la hoja existente'}
+ scene.userData={...dimensiones,alturaPropuesta:R,ventanaLateral:ventana,distanciaMuroPatio:1.50,puerta:'Dimensiones provisionales hasta medir la hoja existente'}
+ seleccionarPropuesta(scene,propuesta)
  return scene
 }

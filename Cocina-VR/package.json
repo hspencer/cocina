@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node compilar.mjs"
+    "build": "node compilar.mjs",
+    "test": "node --test modelo.test.mjs"
   },
   "dependencies": {
     "esbuild": "^0.25.0",

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
-import {modelo} from './modelo.mjs'
+import {modelo,propuestas,seleccionarPropuesta} from './modelo.mjs'
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js'
 const scene=new T.Scene(), casa=modelo(), rig=new T.Group(),cam=new T.PerspectiveCamera(78,1,.025,40),ren=new T.WebGLRenderer({antialias:true})
 ren.outputEncoding=T.sRGBEncoding
@@ -36,37 +36,60 @@ grad.addColorStop(0,'#0009');grad.addColorStop(1,'#0000');ctx.fillStyle=grad;ctx
 let mat=new T.MeshBasicMaterial({map:new T.CanvasTexture(cv),transparent:true,depthWrite:false})
 for(let [x,z,w,d] of [[4.41,1.63,1.6,2.6],[4.72,3.84,4.4,1.6],[6,2,1.8,5],[1.4,.25,4,1.4],[2.2,1.8,1.9,1.4],[.36,1.72,1.5,1.3],...[3.96,4.86].flatMap(x=>[1.38,2.06].map(z=>[x,z,.75,.75]))]){
 let s=new T.Mesh(new T.PlaneGeometry(w,d),mat);s.rotation.x=-Math.PI/2;s.position.set(x,.002,z);casa.add(s)}
-const views=[['Acceso',3.42,.32,4.55,2.36],['Jardín',2.97,2.88,5.2,1.96],['Lavaplatos',4.42,2.98,4.4,.2],['Hornos',5.35,1.04,3.6,2.03],['Despensa',2.89,1.02,.3,.94],['Planta',3.18,2,3.18,2],['Paso',3.64,1.05,5.5,1.6]]
+const views=[['Acceso',3.42,.32,4.55,2.36],['Jardín',2.97,2.88,5.2,1.96],['Lavaplatos',4.42,2.98,4.4,.2],['Hornos',5.35,1.04,3.6,2.03],['Despensa',2.89,1.02,.3,.94],['Planta',3.18,2,3.18,2],['Paso',3.64,1.05,5.5,1.6],['Ventana',5.15,2.65,7.35,2.65,-.24]]
 const bar=document.querySelector('nav'),vr=document.querySelector('#vr'),hint=document.querySelector('small')
 let idx=1,pitch,yaw,scan
+const proposalBar=document.querySelector('#propuestas')
 const ortho=new T.OrthographicCamera(-4,4,3,-3,.01,16)
 ortho.position.set(3.18,9,2.18);ortho.rotation.x=-Math.PI/2
 const toggle=document.querySelector('#toggle')
 const cut=new T.Plane(new T.Vector3(0,-1,0),1.93)
 ren.localClippingEnabled=true
-if(!scanData){toggle.hidden=true;hint.textContent='Arrastra para mirar · WASD para moverte · En VR, gatillo para avanzar'}
+if(!scanData){toggle.hidden=true;hint.textContent='Arrastra para mirar · WASD para moverte · P: cambiar propuesta · En VR, agarre para cambiar propuesta'}
 else new GLTFLoader().parse(Uint8Array.from(atob(scanData),ch=>ch.charCodeAt(0)).buffer,'',result=>{
  scan=result.scene;scan.rotation.y=-Math.PI/2;scan.position.set(3.19,1.63,1.07)
  scan.traverse(m=>{if(m.isMesh)m.material=new T.MeshBasicMaterial({map:m.material.map,side:T.DoubleSide,clippingPlanes:[cut]})})
  scene.add(scan);scan.visible=false;toggle.disabled=false;toggle.textContent='Ver actual'
 },()=>toggle.textContent='Escaneo no disponible')
+function actualizarEstado(){
+ const actual=!!scan?.visible
+ document.querySelector('header span').textContent=actual?'Cocina · Actual':'Cocina · '+propuestas.find(p=>p.id===casa.userData.propuesta).nombre
+ toggle.textContent=actual?'Ver propuesta':'Ver actual'
+ for(const el of proposalBar.children){
+  const selected=!actual&&el.dataset.propuesta===casa.userData.propuesta
+  el.classList.toggle('on',selected);el.setAttribute('aria-pressed',String(selected))
+ }
+}
+function cambiarPropuesta(id){
+ seleccionarPropuesta(casa,id)
+ if(scan)scan.visible=false
+ casa.visible=true
+ actualizarEstado()
+}
+function alternarPropuesta(){
+ const next=propuestas.find(p=>p.id!==casa.userData.propuesta)
+ cambiarPropuesta(next.id)
+}
+for(const {id,nombre} of propuestas){
+ const el=document.createElement('button');el.textContent=nombre;el.dataset.propuesta=id
+ el.onclick=()=>cambiarPropuesta(id);proposalBar.append(el)
+}
+actualizarEstado()
 function compare(){
  if(!scan)return
- if(casa.visible&&[1,2,3].includes(idx))go(6)
+ if(casa.visible&&[1,2,3,7].includes(idx))go(6)
  scan.visible=!scan.visible;casa.visible=!scan.visible
- toggle.textContent=scan.visible?'Ver propuesta':'Ver actual'
- document.querySelector('header span').textContent=scan.visible?'Cocina · Actual':'Cocina · Propuesta'
+ actualizarEstado()
 }
 toggle.onclick=compare
 function go(i,xr=ren.xr.isPresenting){
- if(scan?.visible&&[1,2,3].includes(i))compare()
+ if(scan?.visible&&[1,2,3,7].includes(i))compare()
  cut.constant=i===5?1.93:8
  idx=i;const [,x,z,a,b]=views[i],plan=i===5
- casa.getObjectByName('Cielo').visible=!plan
- casa.getObjectByName('Entorno · patio abierto').visible=!plan
+ for(const name of ['Cielo','Entorno · patio abierto','Entorno · patiecito lateral','Techo bow window'])casa.getObjectByName(name).visible=!plan
  rig.position.set(x,0,z);rig.rotation.y=yaw=plan?0:Math.atan2(x-a,z-b)
  cam.position.set(0,xr?0:plan?Math.max(4,5/cam.aspect):1.6,0)
- cam.rotation.set(pitch=xr?0:plan?-Math.PI/2:-.06,0,0)
+ cam.rotation.set(pitch=xr?0:plan?-Math.PI/2:(views[i][5]??-.06),0,0)
  ;[...bar.children].forEach((el,j)=>el.classList.toggle('on',i===j))
 }
 views.forEach(([name],i)=>{let el=document.createElement('button');el.textContent=name;el.onclick=()=>go(i);bar.append(el)})
@@ -81,9 +104,10 @@ canvas.onpointermove=e=>{if(idx===5||!drag||ren.xr.isPresenting)return
  rig.rotation.y=yaw+=(e.clientX-last.clientX)*.004;cam.rotation.x=pitch=T.MathUtils.clamp(pitch+(e.clientY-last.clientY)*.004,-1.57,1.5);last=e}
 onkeydown=e=>{if(ren.xr.isPresenting)return
  let k=e.key.toLowerCase()
+ if(k==='p')alternarPropuesta();
  if(k==='c')compare();if(k===' '){go((idx+1)%5);e.preventDefault()}
  if('wasd'.includes(k)&&k.length===1){rig.translateZ(k==='w'?-.08:k==='s'?.08:0);rig.translateX(k==='a'?-.08:k==='d'?.08:0)}}
-for(let i=0;i<2;i++){const c=ren.xr.getController(i);rig.add(c);c.addEventListener("squeeze",compare);c.addEventListener('select',()=>go(scan?.visible?({0:6,6:4,4:0}[idx]??0):(idx+1)%5,true))}
+for(let i=0;i<2;i++){const c=ren.xr.getController(i);rig.add(c);c.addEventListener("squeeze",()=>i===0||!scan?alternarPropuesta():compare());c.addEventListener('select',()=>go(scan?.visible?({0:6,6:4,4:0}[idx]??0):(idx+1)%5,true))}
 ren.xr.addEventListener('sessionend',()=>{size();go(idx)})
 vr.onclick=async()=>{try{
  if(!navigator.xr||!await navigator.xr.isSessionSupported('immersive-vr'))throw Error('Abre esta página en el navegador de las Quest con WebXR.')
