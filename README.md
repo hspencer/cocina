@@ -2,7 +2,7 @@
 
 Modelo 3D navegable de la remodelación de una cocina, según el anteproyecto del 11 de diciembre de 2026. Permite recorrer la propuesta y compararla con un escaneo del estado actual, en el navegador o en unas Meta Quest 1.
 
-Visor publicado, solo con la propuesta: https://hspencer.github.io/cocina/
+Visor publicado, solo con la propuesta: https://herbertspencer.net/cocina/ (con `https`, necesario para entrar en VR)
 
 ## Contenido
 
