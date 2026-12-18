@@ -1,0 +1,13 @@
+{
+  "name": "cocina-vr",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node compilar.mjs"
+  },
+  "dependencies": {
+    "esbuild": "^0.25.0",
+    "gltf-validator": "^2.0.0-dev.3.10",
+    "three": "^0.149.0"
+  }
+}

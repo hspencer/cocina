@@ -1,0 +1,10 @@
+.DS_Store
+node_modules/
+
+# Datos personales: plano, escaneo de la casa, referentes
+fuentes/
+# Lleva el escaneo incrustado; se regenera con npm run build
+Cocina-VR/Cocina.html
+
+# Contexto local generado por claude-mem
+AGENTS.md
